@@ -51,17 +51,23 @@ export default function CarSearchForm({
   )
   const {
     regionId,
-    firmId,
-    modelId,
+    firmId: selectedFirmId,
+    modelId: selectedModelId,
     wheel: draftWheel,
-    year,
-    frame,
-    generationId,
-    modificationId,
+    year: selectedYear,
+    frame: selectedFrame,
+    generationId: selectedGenerationId,
+    modificationId: selectedModificationId,
   } = selection
   const regions = useCatalog(getRegions, 'regions')
   const firms = useCatalog(getFirms, 'firms')
+  const firmId =
+    selectedFirmId ||
+    (firms.items.length === 1 ? String(firms.items[0].id) : '')
   const models = useCatalog(() => getModels(firmId), firmId, !!firmId)
+  const modelId =
+    selectedModelId ||
+    (models.items.length === 1 ? String(models.items[0].id) : '')
   const chosenModel = models.items.find((model) => String(model.id) === modelId)
   const wheels = WHEEL_OPTIONS.filter((option) =>
     chosenModel?.wheels.includes(option.value),
@@ -72,22 +78,45 @@ export default function CarSearchForm({
     `${modelId}:${wheel}`,
     !!modelId && !!wheel,
   )
+  const year =
+    selectedYear || (years.items.length === 1 ? String(years.items[0]) : '')
   const frames = useCatalog(
     () => getFrames(modelId, year, wheel),
     `${modelId}:${year}:${wheel}`,
     !!modelId && !!year && !!wheel,
   )
+  const frame =
+    selectedFrame || (frames.items.length === 1 ? String(frames.items[0]) : '')
   const generations = useCatalog(
     () => getGenerations(modelId, year, frame, wheel),
     `${modelId}:${year}:${frame}:${wheel}`,
     !!frame && !!year && !!modelId && !!wheel,
   )
+  const generationId =
+    selectedGenerationId ||
+    (generations.items.length === 1
+      ? String(generations.items[0].id)
+      : '')
   const modifications = useCatalog(
     () => getModifications(modelId, year, frame, generationId, wheel),
     `${modelId}:${year}:${frame}:${generationId}:${wheel}`,
     !!generationId && !!frame && !!year && !!modelId && !!wheel,
   )
-  const activeSelection = { ...selection, wheel }
+  const modificationId =
+    selectedModificationId ||
+    (modifications.items.length === 1
+      ? String(modifications.items[0].id)
+      : '')
+  const activeSelection = {
+    ...selection,
+    firmId,
+    modelId,
+    wheel,
+    year,
+    frame,
+    generationId,
+    modificationId,
+  }
 
   const change = (field, value) => {
     if (activeSelection[field] === value) return

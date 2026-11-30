@@ -22,6 +22,7 @@ import DromSearchPanel from '../components/DromSearchPanel'
 import AuctionSampleInfo from '../components/AuctionSampleInfo'
 import DromSearchButton from '../components/DromSearchButton'
 import DromLink from '../components/DromLink'
+import DownloadPdfButton from '../components/DownloadPdfButton'
 import { buildDromSearchLinks, orderSearchLabel } from '../utils/dromLinks'
 import { getComparisonConclusion, getDomesticPrice } from '../utils/comparison'
 import {
@@ -215,6 +216,7 @@ export default function ComparePage() {
   const domesticListings = [...(similar?.bulls ?? []), ...(similar?.extra_bulls ?? [])].slice(0, 8)
   const searchLinks = buildDromSearchLinks(similar?.searchLink, selection.year, auctions?.url)
   const carTitle = [selection.firmTitle, selection.modelTitle, selection.year].filter(Boolean).join(' ')
+  const pdfFileName = `${carTitle || 'Отчёт по автомобилю'}.pdf`
   const conclusion = shownReport ? getComparisonConclusion(shownReport, selection) : null
   const importTotal = shownReport?.japan_import_response?.result?.totalPrice
   const domestic = getDomesticPrice(shownReport)
@@ -378,11 +380,14 @@ export default function ComparePage() {
                   )}
                 </div>
 
-                {shownReport.fetched_at && (
-                  <p className="text-sm text-muted">
-                    Данные обновлены {new Date(shownReport.fetched_at).toLocaleString('ru-RU')}
-                  </p>
-                )}
+                <div className="flex flex-col items-start gap-3 sm:items-end">
+                  {shownReport.fetched_at && (
+                    <p className="text-sm text-muted">
+                      Данные обновлены {new Date(shownReport.fetched_at).toLocaleString('ru-RU')}
+                    </p>
+                  )}
+                  <DownloadPdfButton fileName={pdfFileName} />
+                </div>
               </div>
 
               {/* Доступность результатов */}

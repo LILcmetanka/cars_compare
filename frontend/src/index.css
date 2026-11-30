@@ -38,19 +38,3 @@ button:not(:disabled),
 [role='button']:not(:disabled) {
   cursor: pointer;
 }
-
-/* Появление блоков с результатами */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-rise {
-  animation: rise 0.35s ease-out both;
-}

@@ -121,15 +121,15 @@ export default function ImportSection({ data }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 bg-gradient-to-br from-brand to-brand-dark rounded-2xl p-6 text-white shadow-lg shadow-brand/20">
           <div className="flex items-center gap-2 mb-3">
-            <Wallet className="w-4 h-4 opacity-80" />
-            <span className="text-xs uppercase tracking-wider opacity-80 font-semibold">
+            <Wallet className="w-4 h-4" />
+            <span className="text-xs uppercase tracking-wider font-semibold">
               Итого «под ключ»
             </span>
           </div>
           <div className="text-4xl font-extrabold tracking-tight">
             {formatMoney(total)}
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm opacity-85">
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
             <span>
               Цена лота:{' '}
               <strong>

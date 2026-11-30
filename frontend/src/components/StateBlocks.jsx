@@ -64,7 +64,7 @@ export function DegradedBanner() {
 
 export function Section({ id, icon: Icon, title, subtitle, action, children }) {
   return (
-    <section id={id} className="scroll-mt-24 animate-rise">
+    <section id={id} className="scroll-mt-24">
       <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-brand-light flex items-center justify-center shrink-0">

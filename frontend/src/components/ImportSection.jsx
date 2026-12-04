@@ -1,5 +1,6 @@
-import { Fragment } from 'react'
-import { Wallet, Percent } from 'lucide-react'
+import { Fragment, useId, useState } from 'react'
+import { ChevronDown, CircleHelp, Percent, Wallet } from 'lucide-react'
+import clsx from 'clsx'
 import {
   componentLabel,
   currencySign,
@@ -36,6 +37,7 @@ const COST_GROUPS = [
 ]
 
 export default function ImportSection({ data }) {
+  const [feeExpanded, setFeeExpanded] = useState(false)
   const total = data?.result?.totalPrice
   const details = data?.result?.details || {}
   const rates = data?.centralBankCurrencyRate?.form || {}
@@ -216,17 +218,26 @@ export default function ImportSection({ data }) {
                       {group.label}
                     </td>
                   </tr>
-                  {group.itemRows.map((row) => (
-                    <tr
-                      key={row.key || row.name}
-                      className="border-t border-border/60"
-                    >
-                      <td className="px-4 py-2 pl-7 text-muted">{row.label}</td>
-                      <td className="px-4 py-2 text-right text-dark whitespace-nowrap">
-                        {row.display}
-                      </td>
-                    </tr>
-                  ))}
+                  {group.itemRows.map((row) =>
+                    row.key === 'RECYCLING_FEE' ? (
+                      <RecyclingFeeRow
+                        key={row.key}
+                        row={row}
+                        expanded={feeExpanded}
+                        onToggle={() => setFeeExpanded((value) => !value)}
+                      />
+                    ) : (
+                      <tr
+                        key={row.key || row.name}
+                        className="border-t border-border/60"
+                      >
+                        <td className="px-4 py-2 pl-7 text-muted">{row.label}</td>
+                        <td className="px-4 py-2 text-right text-dark whitespace-nowrap">
+                          {row.display}
+                        </td>
+                      </tr>
+                    ),
+                  )}
                 </Fragment>
               ))}
               {!priceRow && groups.length === 0 && (
@@ -334,6 +345,78 @@ export default function ImportSection({ data }) {
         </div>
       )}
     </div>
+  )
+}
+
+function RecyclingFeeRow({ row, expanded, onToggle }) {
+  const id = useId()
+  return (
+    <Fragment>
+      <tr className="border-t border-border/60">
+        <td className="px-4 py-2 pl-7 text-muted">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{row.label}</span>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={id}
+              onClick={onToggle}
+              className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-semibold text-brand-dark transition hover:bg-brand-light focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <CircleHelp className="h-3.5 w-3.5" aria-hidden="true" />
+              {expanded ? 'Скрыть пояснение' : 'Что это'}
+              <ChevronDown
+                aria-hidden="true"
+                className={clsx('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')}
+              />
+            </button>
+          </div>
+        </td>
+        <td className="px-4 py-2 text-right text-dark whitespace-nowrap">
+          {row.display}
+        </td>
+      </tr>
+      <tr hidden={!expanded} className="border-t border-border/60">
+        <td colSpan={2} className="bg-surface/60 px-4 py-3 pl-7">
+          <div id={id} className="max-w-[72ch] space-y-2 text-sm leading-6 text-muted">
+            <p>
+              Утилизационный сбор — разовый платёж за будущую утилизацию
+              автомобиля, его платят при ввозе.
+            </p>
+            <p>
+              Ориентир для физлица при ввозе для себя:{' '}
+              <strong className="font-semibold text-dark">5 200 ₽</strong> — для
+              автомобиля старше трёх лет с двигателем внутреннего сгорания
+              объёмом до 3 000 см³ и мощностью до 117,68 кВт (≈160 л.с.) при
+              выполнении условий льготы. Для электромобилей и последовательных
+              гибридов граница другая — 58,84 кВт по максимальной 30-минутной
+              мощности. Свыше порогов применяется коммерческая ставка.
+            </p>
+            <p>
+              Сумма в строке выше берётся из ответа калькулятора. Уточните{' '}
+              <a
+                href="https://news.drom.ru/101656.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-dark underline decoration-brand-soft underline-offset-2 hover:text-brand"
+              >
+                на Дроме
+              </a>{' '}
+              или{' '}
+              <a
+                href="https://customs.gov.ru/fiz/uplata-tamozhennyx-platezhej/uplata-utilizaczionnogo-sbora/utilizaczionnyj-sbor-na-kolesnye-transportnye-sredstva/ischislenie-utilizaczionnogo-sbora"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-dark underline decoration-brand-soft underline-offset-2 hover:text-brand"
+              >
+                в справочнике
+              </a>
+              .
+            </p>
+          </div>
+        </td>
+      </tr>
+    </Fragment>
   )
 }
 

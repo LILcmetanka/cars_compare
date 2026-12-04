@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ArrowDown,
@@ -34,7 +34,12 @@ import {
 } from '../components/StateBlocks'
 import { getCarCompare, sendLog } from '../services/api'
 import { trackGoal } from '../services/analytics'
-import { compareBudget, parseBudget } from '../utils/budget'
+import {
+  compareBudget,
+  normalizeAmountInput,
+  normalizeLotPrice,
+  parseBudget,
+} from '../utils/budget'
 import BudgetFields from '../components/BudgetFields'
 import { BudgetStatus, BudgetSummary } from '../components/BudgetResult'
 import BudgetAlternatives from '../components/BudgetAlternatives'
@@ -58,7 +63,7 @@ function readSelection(searchParams) {
     frame: get('frame'),
     regionId: get('region_id') || '0',
     importPurpose: get('import_purpose') || 'USAGE',
-    price: get('price'),
+    price: normalizeLotPrice(get('price')),
     firmTitle: get('firm_title'),
     modelTitle: get('model_title'),
     modificationTitle: get('modification_title'),
@@ -72,13 +77,15 @@ const REPORT_MAX_AGE = 2 * 60 * 60 * 1000
 function readDraft(params) {
   return {
     ...readSelection(params),
-    from: params.get('budget_min') || '',
-    to: params.get('budget_max') || '',
+    from: normalizeAmountInput(params.get('budget_min')),
+    to: normalizeAmountInput(params.get('budget_max')),
   }
 }
 
 export default function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const priceId = useId()
+  const priceHelpId = useId()
   const [draft, setDraft] = useState(() => readDraft(searchParams))
   const [formVersion, setFormVersion] = useState(0)
   const [dirty, setDirty] = useState(false)
@@ -164,12 +171,16 @@ export default function ComparePage() {
       setBudgetError(error)
       return
     }
+    const price = normalizeLotPrice(draft.price)
+    if (price !== draft.price) {
+      setDraft((previous) => ({ ...previous, price }))
+    }
     const params = {
       firm_id: form.firmId, model_id: form.modelId, year: form.year,
       modification_id: form.modificationId, generation_id: form.generationId,
       wheel: form.wheel, frame: form.frame, region_id: form.regionId,
       import_purpose: draft.importPurpose,
-      ...(draft.price ? { price: draft.price } : {}),
+      ...(price ? { price } : {}),
     }
     const urlParams = new URLSearchParams({
       ...params,
@@ -291,30 +302,47 @@ export default function ComparePage() {
             }
             onSubmit={applySelection}
           >
-            <div className="grid items-start gap-3 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-4 border-t border-border pt-4">
               <BudgetFields values={draft} disabled={loading} error={budgetError} onChange={updateDraft} />
-              <SearchableSelect
-                label="Цель импорта"
-                value={draft.importPurpose}
-                options={IMPORT_PURPOSES}
-                onChange={(importPurpose) => updateDraft({ importPurpose })}
-                disabled={loading}
-              />
-              <label className="block min-w-0">
-                <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
-                  Цена лота, ¥
-                </span>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={draft.price}
-                  disabled={loading}
-                  onChange={(event) => updateDraft({ price: event.target.value })}
-                  placeholder="Средняя по аукционам"
-                  className="block w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm text-dark outline-none transition placeholder:text-muted/80 hover:border-brand/35 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60"
-                />
-              </label>
+              <div className="border-t border-border pt-4">
+                <div className="rounded-xl bg-surface p-4 sm:p-5">
+                  <h3 className="mb-3 text-sm font-semibold text-muted">
+                    Дополнительно — можно пропустить
+                  </h3>
+                  <div className="grid items-start gap-3 sm:grid-cols-2">
+                    <SearchableSelect
+                      label="Цель импорта"
+                      value={draft.importPurpose}
+                      options={IMPORT_PURPOSES}
+                      onChange={(importPurpose) => updateDraft({ importPurpose })}
+                      disabled={loading}
+                    />
+                    <div className="block min-w-0">
+                      <label
+                        htmlFor={priceId}
+                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"
+                      >
+                        Цена лота, ¥
+                      </label>
+                      <input
+                        id={priceId}
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={draft.price}
+                        disabled={loading}
+                        aria-describedby={priceHelpId}
+                        onChange={(event) => updateDraft({ price: event.target.value })}
+                        placeholder="Не указана"
+                        className="block w-full rounded-xl border border-border bg-white px-3.5 py-3 text-sm text-dark outline-none transition placeholder:text-muted/80 hover:border-brand/35 focus:border-brand focus:ring-4 focus:ring-brand/10 disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60"
+                      />
+                      <p id={priceHelpId} className="mt-1.5 text-xs leading-5 text-muted">
+                        Если оставить пустым, возьмём среднюю цену по аукционам
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </CarSearchForm>
         </div>
@@ -344,6 +372,13 @@ export default function ComparePage() {
                 Показан предыдущий отчёт. {loading ? 'Готовим новый.' : 'Нажмите «Рассчитать сравнение», чтобы применить изменения.'}
               </p>
             )}
+            <ComparisonConclusion
+              report={shownReport}
+              conclusion={conclusion}
+              domesticCount={domesticListings.length}
+              auctionsUrl={auctions?.url}
+              domesticHref={searchLinks.domestic}
+            />
             {/* Шапка отчёта */}
             <div className="bg-white border border-border rounded-2xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -525,7 +560,6 @@ export default function ComparePage() {
               </Section>
             )}
 
-            <ComparisonConclusion report={shownReport} conclusion={conclusion} domesticCount={domesticListings.length} />
 
             {/* Импорт из Японии */}
             <Section
